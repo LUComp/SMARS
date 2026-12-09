@@ -24,3 +24,7 @@ Thumbs.db
 # Secrets (e.g. WiFi passwords) - keep these out of the repo
 secrets.h
 arduino_secrets.h
+
+# PlatformIO extras
+.pioenvs
+.piolibdeps
