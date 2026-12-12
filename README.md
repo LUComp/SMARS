@@ -1,6 +1,14 @@
 # SMARS
 
-Firmware for a [SMARS](https://www.thingiverse.com/thing:2662828) robot. SMARS is a small, 3D-printed tank-style robot. This firmware runs on an Arduino Uno R3 and drives the robot forward until its ultrasonic sensor sees something closer than 10 cm. It stops there and moves on again once the way is clear.
+Example programs for a [SMARS](https://www.thingiverse.com/thing:2662828) robot, made for learning. SMARS is a small, 3D-printed tank-style robot driven by an Arduino Uno R3.
+
+Each program in `programs/` is a complete Arduino sketch that gives the robot one behavior. Nothing is hidden in a library: every program sets up its own pins, turns the motors with `digitalWrite` and `analogWrite`, and reads the distance sensor itself. You can read one file from top to bottom and see everything the robot does.
+
+| Program | What it does |
+|---|---|
+| ObstacleAvoid | Drives forward and stops when something is closer than 10 cm |
+| Vacuum | *Not written yet* |
+| DriveDistance | *Not written yet* |
 
 ## Hardware
 
@@ -26,47 +34,63 @@ Firmware for a [SMARS](https://www.thingiverse.com/thing:2662828) robot. SMARS i
 
 Connect the GND of the L298N to the Arduino's GND as well, so the two share a common ground. On most L298N boards you must remove the jumpers on ENA and ENB before wiring those pins to the Arduino.
 
-## Getting started
+Each program lists its pin numbers at the top. If your robot is wired differently, change them there.
 
-This project uses [PlatformIO](https://platformio.org/). You don't need the Arduino IDE. PlatformIO downloads the board toolchain and the motor library for you.
+## Getting started with PlatformIO
+
+[PlatformIO](https://platformio.org/) downloads the board toolchain for you.
 
 1. Install [VS Code](https://code.visualstudio.com/) and the **PlatformIO IDE** extension.
 2. Clone this repo and open its folder in VS Code.
 3. Plug in the Uno over USB.
-4. Click **→ (Upload)** in the bottom status bar.
-5. To see the distance readings, click **🔌 (Serial Monitor)**.
-
-The robot waits 10 seconds after a reset before it starts moving, so you have time to put it down.
+4. In the bottom status bar, click the environment selector (it shows `env:ObstacleAvoid` by default) and pick the program you want.
+5. Click **→ (Upload)** in the status bar.
+6. To see what the robot prints, click **🔌 (Serial Monitor)**.
 
 From the command line, the same steps are:
 
 ```bash
-pio run                  # build
-pio run -t upload        # build and upload
-pio device monitor       # serial monitor (9600 baud)
+pio run -e ObstacleAvoid               # build one program
+pio run -e ObstacleAvoid -t upload     # build and upload it
+pio device monitor                     # serial monitor (9600 baud)
 ```
 
-Close the serial monitor before you upload. Both use the same USB port. If the upload can't find the board, run `pio device list` to see the port name. Then add `upload_port = <port>` to `platformio.ini`.
+Close the serial monitor before you upload. Both use the same USB port. If the upload can't find the board, run `pio device list` to see the port name. Then add `upload_port = <port>` under `[env]` in `platformio.ini`.
 
-> **Arduino IDE:** the project is not set up to open in the Arduino IDE. Use PlatformIO.
+## Getting started with the Arduino IDE
+
+1. Open a program, for example `programs/ObstacleAvoid/ObstacleAvoid.ino`.
+2. Select **Arduino Uno** as the board and pick its port.
+3. Click **Upload**.
+
+No libraries need to be installed.
 
 ## Project layout
 
 ```
-platformio.ini            board settings and library dependencies
-src/main.cpp              motor control and main loop
-src/distance_sensor.cpp   HC-SR04 reading
-include/distance_sensor.h
+platformio.ini        one [env:Name] per program
+select_program.py     tells PlatformIO where each program lives
+programs/
+    ObstacleAvoid/ObstacleAvoid.ino
+    Vacuum/Vacuum.ino
+    DriveDistance/DriveDistance.ino
 ```
 
-## Tuning
+## Adding a program
 
-These settings are near the top of `src/main.cpp`:
+1. Create `programs/MyProgram/MyProgram.ino`. The folder and the file must have the same name. Copying an existing program is a good way to start, since it already has the pins and the motor and sensor code.
+2. Add an `[env:MyProgram]` line at the bottom of `platformio.ini`. The name must match the folder.
+3. Start the sketch with `#include <Arduino.h>`. The Arduino IDE doesn't need it, but without it VS Code marks `digitalWrite`, `Serial` and the other Arduino functions as errors.
 
-- `OBSTACLE_THRESHOLD_CM`: how close an object can get before the robot stops.
-- `DRIVE_SPEED`: motor speed (0–255).
+VS Code checks a program against the environment selected in the status bar. When you edit a different program, select its environment too, or VS Code may show errors that aren't real.
+
+### Why `select_program.py`?
+
+PlatformIO normally builds the one program in `src/`. It also only looks for `.ino` files at the top level of that folder. The script points each environment at its own folder instead: `[env:Vacuum]` builds `programs/Vacuum/Vacuum.ino`. This is what lets every program stay a normal Arduino sketch that also opens in the Arduino IDE.
 
 ## Troubleshooting
 
-- **The robot spins or drives backwards instead of forwards:** one motor is wired the other way around. Swap its two wires on the L298N, or swap its IN pins in the `L298NX2 motors(...)` line.
-- **`DRIVE_SPEED` makes no difference:** pins 2 and 7 can't do PWM on the Uno, so the motors only run at full speed or stop. For real speed control, move ENA and ENB to PWM pins (3, 5, 6, 9, 10 or 11) and update the pin list in `src/main.cpp` to match. Don't use 9 and 10 while the sensor is on them.
+- **The robot drives backwards instead of forwards:** both motors are wired the other way around. Swap the two wires of each motor on the L298N.
+- **The robot spins when it should drive straight:** one motor is wired the other way around. Swap that motor's two wires on the L298N.
+- **Changing the speed makes no difference:** pins 2 and 7 can't do PWM on the Uno, so the motors only run at full speed or stop. For real speed control, move ENA and ENB to PWM pins (3, 5, 6, 9, 10 or 11) and change the pin numbers in the program to match. Don't use 9 and 10 while the sensor is on them.
+- **Building Vacuum or DriveDistance fails:** those programs are still empty files. A program needs at least a `setup()` and a `loop()` before it builds.
